@@ -1,0 +1,76 @@
+name: Import project from the migration backup
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/import-project.yml']
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Double620/wenweb
+          ref: 992798ad6b524c3c5fc283d4af577affc5d49f24
+          path: wenweb
+          persist-credentials: false
+      - name: Extract original assets and update navigation
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from shutil import copytree, copy2
+          import re
+          src=Path('wenweb')
+          out=Path('sites')
+          home='/wenweb/'
+          worker="""const scope = new URL(self.registration.scope);
+          self.addEventListener('install', () => self.skipWaiting());
+          self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+          self.addEventListener('fetch', e => {
+            const url = new URL(e.request.url);
+            if (e.request.method === 'GET' && url.origin === scope.origin && url.pathname.startsWith(scope.pathname)
+                && (e.request.mode === 'navigate' || /\\.(?:m?js|css)$/.test(url.pathname))) {
+              e.respondWith(fetch(e.request, {cache: 'no-cache'}));
+            }
+          });
+          """
+          for n in ['agent','xor-lab','stardust','genesis','cosmic-garden']:
+           d=out/n
+           if (src/n).is_dir():copytree(src/n,d,dirs_exist_ok=True)
+           d.mkdir(parents=True,exist_ok=True)
+           idx=d/'index.html'
+           if n=='agent':
+            s=(src/'agent.html').read_bytes().decode().replace('href="xor.html"','href="/xor-lab/xor.html"')
+            s=re.sub(r'<div class="brand">(.*?)</div>',r'<a class="brand" href="/wenweb/" title="返回学习手记" aria-label="返回学习手记" style="color:inherit;text-decoration:none">\1</a>',s,count=1,flags=re.S)
+           elif n=='xor-lab':
+            j=(src/'Double-Study-Journal.html').read_text()
+            style=j.split('<style>')[1].split('</style>')[0].split('/* Approved')[0]
+            style=re.sub(r"url\('assets/journal-static/home-banner.webp'\)",'none',style)
+            s=j.split('<script>')[0].replace('Double 的学习手记','沙二 · 抢 A 大｜XOR 实验')+'<style>'+style+'</style></head><body><div id="lab">'+j.split('<div id="lab" hidden>')[1].split('function route(){')[0].replace('href="#home"','href="/wenweb/"')+'render();\n</script></body></html>\n'
+            (d/'assets/journal-static').mkdir(parents=True,exist_ok=True)
+            for f in (src/'assets/journal-static').glob('xor-*'):
+             if f.name!='xor-cover.webp':copy2(f,d/'assets/journal-static')
+            copytree(src/'assets/journal-videos',d/'assets/journal-videos',dirs_exist_ok=True)
+            for f in ['lab.js','lab.css']:copy2(src/'assets'/f,d/'assets')
+            (d/'xor.html').write_bytes((src/'xor.html').read_bytes().replace(b'href="index.html"',b'href="/agent/"',1).replace(b'href="index.html"',b'href="/wenweb/"'))
+           else:
+            s=idx.read_bytes().decode().replace('../Double-Study-Journal.html#','/wenweb/#')
+            if n=='cosmic-garden':
+             s=s.replace('<header><div class="brand">','<header><a class="brand" href="/wenweb/" title="返回学习手记" aria-label="返回学习手记" style="color:inherit;text-decoration:none">').replace('GARDEN</span></div></div>','GARDEN</span></div></a>')
+            if n=='stardust':
+             s=s.replace('../journal-sw.js','./journal-sw.js')
+             (d/'journal-sw.js').write_text(worker)
+           idx.write_bytes(s.encode())
+           (d/'.nojekyll').touch()
+          PY
+          cp -a sites/stardust/. .
+          git add -- . ':!wenweb' ':!sites'
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if ! git diff --cached --quiet; then
+            git commit -m 'Migrate stardust from wenweb and connect project navigation'
+            git push origin HEAD:main
+          fi
