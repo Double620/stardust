@@ -15,5 +15,5 @@ export function describeHand(points,aspect){
   });
   const openness=open.reduce((a,b)=>a+b,0)/4;
   const pointing=open[0]>.73&&open.slice(1).every(n=>n<.46);
-  return {palm,tip:points[8],pointing,openness,scale:dist(points[0],points[9],aspect),spread:pointing?0:clamp((openness-.49)*2.1,0,1),pull:pointing?0:clamp((.49-openness)*2.25,0,1)};
+  return {open,palm,tip:points[8],pointing,openness,scale:dist(points[0],points[9],aspect),spread:pointing?0:clamp((openness-.49)*2.1,0,1),pull:pointing?0:clamp((.49-openness)*2.25,0,1)};
 }

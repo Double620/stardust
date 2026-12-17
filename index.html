@@ -5,6 +5,7 @@
   <meta name="theme-color" content="#080915"><title>Stardust · 星尘操控实验室｜第三次作业</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%230d0d20'/%3E%3Cpath d='M20 4Q21 18 35 20Q21 22 20 36Q18 22 5 20Q18 18 20 4' fill='%23ceb6ff'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./vision.css">
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true"><defs>
@@ -24,9 +25,24 @@
     <canvas id="field" aria-label="可用鼠标、触屏或摄像头手势操控的实时星尘"></canvas>
     <canvas id="ink" aria-hidden="true"></canvas>
     <div class="vignette" aria-hidden="true"></div>
+    <div id="sensor">
+      <div class="lab-intro">
+        <svg aria-hidden="true"><use href="#orbitIcon"/></svg>
+        <h2>视觉感知实验室</h2>
+        <p>开启摄像头，让双手与星尘相遇</p>
+        <small>画面仅在本机处理，不录制、不上传</small>
+      </div>
+      <div class="preview" id="preview" hidden>
+        <video id="video" autoplay muted playsinline></video>
+        <button id="expandPreview" class="tool" aria-label="展开至视觉实验室" title="展开至视觉实验室"><svg><use href="#fullIcon"/></svg></button>
+        <button id="hidePreview" class="tool" aria-label="收起摄像头预览"><svg><use href="#closeIcon"/></svg></button>
+      </div>
+    </div>
+    <canvas id="skeleton" hidden aria-hidden="true"></canvas>
     <header>
       <div class="brand"><svg class="mark" aria-hidden="true"><use href="#orbitIcon"/></svg><div><h1 lang="en">Stardust</h1><span>星尘操控实验室</span></div></div>
       <nav aria-label="实验控制">
+        <button id="vision" aria-pressed="false">Vision Lab</button>
         <button class="camera" id="camera" aria-pressed="false"><svg><use href="#cameraIcon"/></svg><span>开启摄像头</span></button>
         <span class="divider"></span>
         <button class="tool" id="settings" aria-label="显示设置" title="显示设置"><svg><use href="#adjustIcon"/></svg></button>
@@ -48,7 +64,21 @@
       <span class="mode"><i></i><span id="mode">指针模式</span><span id="gesture"></span></span>
       <span class="stats"><svg><use href="#starsIcon"/></svg><span id="count">18,000</span> 粒子 <i></i><span id="fps">—</span> FPS</span>
     </footer>
-    <div class="preview" id="preview" hidden><video id="video" autoplay muted playsinline></video><button id="hidePreview" class="tool" aria-label="收起摄像头预览"><svg><use href="#closeIcon"/></svg></button></div>
+    <section id="vision-controls" hidden aria-label="视觉实验室">
+      <div id="modes" role="group" aria-label="视图">
+        <button data-view="camera">摄像头</button>
+        <button data-view="skeleton">纯骨架</button>
+        <button data-view="fusion">星尘融合</button>
+        <button data-view="dev">开发者</button>
+      </div>
+      <div class="lab-tools">
+        <label><input type="checkbox" id="mirror" checked>镜像</label>
+        <label><input type="checkbox" id="arms" checked>上肢</label>
+        <button id="monitor" aria-controls="vision-panel" aria-expanded="false"><svg><use href="#adjustIcon"/></svg>监视器</button>
+      </div>
+    </section>
+    <div id="vision-state" hidden role="status"></div>
+    <aside id="vision-panel" hidden aria-label="识别监视器"></aside>
     <p id="notice" class="notice" role="status" hidden></p>
     <noscript>请开启 JavaScript 以运行星尘实验。</noscript>
   </main>
@@ -57,8 +87,9 @@
     <section id="help-body">
       <h3>摄像头手势</h3>
       <dl><dt>张开手掌</dt><dd>从掌心向外推开星尘。</dd><dt>慢慢握拳</dt><dd>将附近的星尘卷成发光的核心。</dd><dt>只伸食指</dt><dd>移动指尖，在空中写下星轨。</dd><dt>拉开或合拢双手</dt><dd>连续调整整片星场的大小。</dd><dt>快速挥手</dt><dd>让星尘顺着挥动方向掠过。</dd></dl>
+      <h3>Vision Lab</h3><p>开启摄像头后进入视觉实验室，将肩膀、手肘和双手放进画面。开发者视图中可点选关节，查看模型坐标。关闭「上肢」可减少计算量。</p>
       <h3>鼠标与触屏</h3><p>划动绘制星轨，点按推开星尘，长按聚拢，快速划动掀起风暴。滚轮或双指捏合缩放。</p>
-      <p class="fine">摄像头画面仅在本机识别。首次开启需要下载手部识别模型。</p>
+      <p class="fine">摄像头画面仅在本机识别。首次开启需下载手部模型，启用上肢时再下载姿态模型。</p>
     </section>
     <section id="settings-body" hidden>
       <label class="setting">粒子数量<select id="quality"><option value="auto">自动适配</option><option value="18000">18,000</option><option value="12000">12,000</option><option value="9000">9,000</option><option value="6000">6,000</option></select></label>
@@ -68,7 +99,7 @@
       <p class="fine">交互参考 <a href="https://github.com/Wlarskog/gesture-particles" target="_blank" rel="noopener">Gesture Particles</a> · <a href="./LICENSE-gesture-particles.txt" target="_blank" rel="noopener">MIT</a>。手部识别使用 <a href="https://github.com/google-ai-edge/mediapipe" target="_blank" rel="noopener">MediaPipe</a> · <a href="./vendor/LICENSE" target="_blank" rel="noopener">Apache 2.0</a>。</p>
     </section>
   </dialog>
-  <script type="module" src="./app.js?v=3"></script>
+  <script type="module" src="./app.js?v=4"></script>
 <script>
 if ('serviceWorker' in navigator && isSecureContext) {
   addEventListener('load', () => navigator.serviceWorker.register('./journal-sw.js', {updateViaCache: 'none'}).catch(() => {}));

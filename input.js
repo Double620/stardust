@@ -7,6 +7,7 @@ export function createInput(engine, ink, onGesture){
   const f={hand:[0,0,0,0],wind:[0,0],trail:[0,0],zoom:1};
   let goal={...f,hand:[0,0,0,0],wind:[0,0],trail:[0,0]}, zoom=1;
   let lastPoint=null, lastStorm=-Infinity, lastInk=0, strokes=[], contacts=new Map(),pinch=null;
+  let swipeSpeed=0;
   let mode='',lastHand=0, previousPalm=null, handSpan=null,first=null,holdTimer=0,hold=false,tapUntil=0;
   let handedness='',stableKind='idle',candidate='',since=0,filtered=null,spanTime=0;
   const notify=name=>{if(mode!==name){mode=name;onGesture(name);}};
@@ -25,7 +26,7 @@ export function createInput(engine, ink, onGesture){
       strokes.push({x,y,t,join:!!fresh&&lastPoint.kind===kind&&t-lastInk<120}); lastInk=t;
     }
     if(allowWind&&fresh&&Math.hypot(vx,vy)>3.8&&t-lastStorm>620&&Math.hypot(px-lastPoint.px,py-lastPoint.py)>.095){
-      goal.wind=[clamp(vx,-7,7),clamp(vy,-7,7)];lastStorm=t;
+      goal.wind=[clamp(vx,-7,7),clamp(vy,-7,7)];lastStorm=t;swipeSpeed=Math.hypot(vx,vy);
     }
     lastPoint={t,px,py,kind};
     notify(t-lastStorm<550?'星尘风暴':({spread:'张掌扩散',pull:'引力聚合',trail:'指尖星轨',idle:''}[kind]));
@@ -67,13 +68,13 @@ export function createInput(engine, ink, onGesture){
     if(lastHand)clean();
     lastHand=0;previousPalm=null;handSpan=null;filtered=null;stableKind=candidate=handedness='';
   }
-  function hands(landmarks,aspect,labels=[]){
+  function hands(landmarks,aspect,labels=[],view=null){
     if(!landmarks.length){if(performance.now()-lastHand>180)clearHands();return;}
     if(contacts.size)return;
     const time=performance.now();
     if(!lastHand||time-lastHand>300){clearHands();lastPoint=null;}
     const dt=Math.min(.18,Math.max(.016,(time-lastHand)/1000));
-    const hand=landmarks.map((points,i)=>({...describeHand(points,aspect),label:labels[i]||''}));
+    const hand=landmarks.map((points,i)=>({...describeHand(points,aspect),index:i,label:labels[i]||''}));
     if(previousPalm){
       const cost=h=>Math.hypot((h.palm.x-previousPalm.x)*aspect,h.palm.y-previousPalm.y)
         +(handedness&&h.label&&handedness!==h.label?.16:0);
@@ -83,9 +84,10 @@ export function createInput(engine, ink, onGesture){
     if(previousPalm&&Math.hypot((main.palm.x-previousPalm.x)*aspect,main.palm.y-previousPalm.y)>.34){
       lastPoint=null;filtered=null;candidate=stableKind='idle';
     }
+    const speed=previousPalm&&time>lastHand?Math.hypot((main.palm.x-previousPalm.x)*aspect,main.palm.y-previousPalm.y)*1000/(time-lastHand):null;
     previousPalm=main.palm;handedness=main.label;
-    const raw=main.pointing?'trail':main.openness>(stableKind==='spread'?.51:.59)?'spread':
-      main.openness<(stableKind==='pull'?.46:.39)?'pull':'idle';
+    const high=stableKind==='spread' ? .51 : .59,low=stableKind==='pull' ? .46 : .39;
+    const raw=main.pointing?'trail':main.openness>high?'spread':main.openness<low?'pull':'idle';
     if(raw!==candidate){candidate=raw;since=time;}
     if(candidate!==stableKind&&time-since>=45){
       stableKind=candidate;lastPoint=null;filtered=null;
@@ -95,9 +97,11 @@ export function createInput(engine, ink, onGesture){
     const motion=Math.hypot((point.x-filtered.x)*aspect,point.y-filtered.y)/Math.max(.04,main.scale);
     const rate=1-Math.exp(-dt*(9+Math.min(28,motion*36)));
     filtered.x+=(point.x-filtered.x)*rate;filtered.y+=(point.y-filtered.y)*rate;
-    move((1-filtered.x)*innerWidth,filtered.y*innerHeight,stableKind||'idle',Math.max(main.spread,main.pull),hand.length===1);
+    move(view?view.x(filtered):(1-filtered.x)*innerWidth,view?view.y(filtered):filtered.y*innerHeight,stableKind||'idle',Math.max(main.spread,main.pull),hand.length===1);
+    let separation=null;
     if(hand.length===2){
       const other=hand[1].palm,span=Math.hypot((main.palm.x-other.x)*aspect,main.palm.y-other.y);
+      separation=span;
       if(!handSpan||time-spanTime>240)handSpan={distance:Math.max(.08,span),filtered:span,zoom};
       handSpan.filtered+=(span-handSpan.filtered)*(1-Math.exp(-dt*10));
       const desired=clamp(handSpan.zoom*handSpan.filtered/handSpan.distance,.52,1.85);
@@ -105,6 +109,7 @@ export function createInput(engine, ink, onGesture){
       spanTime=time;notify('双手缩放');
     }else if(time-spanTime>240)handSpan=null;
     lastHand=time;
+    return {main,speed,separation,raw,high,low,stableKind,mode,zoom,swipeSpeed,initialSpan:handSpan?.distance};
   }
   let inkWidth=0, inkHeight=0, hadInk=false;
   function tick(dt){

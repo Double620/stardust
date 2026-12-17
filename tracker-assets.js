@@ -1,8 +1,9 @@
 // Keep verified model/runtime bytes between sessions. Only the selected WASM build is fetched.
-import {FilesetResolver, HandLandmarker} from './vendor/vision_bundle.mjs';
+import {FilesetResolver, HandLandmarker, PoseLandmarker} from './vendor/vision_bundle.mjs';
 
 const vendor = new URL('./vendor/', import.meta.url);
 const digests = {
+  'pose_landmarker_lite.task': '59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a',
   'hand_landmarker.task': 'fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1',
   'vision_wasm_internal.wasm': 'f82a8e6c05e08a44cc9f9e7ec5f845935bcbb1b1500ebe8c2f4812fb4e2917dc',
   'vision_wasm_nosimd_internal.wasm': '38b61feab2fd7934e05cbe9f68baa308978a5e3b7f85c1913bb8ae89b8ef8b97',
@@ -87,10 +88,24 @@ async function readAsset(url, cache, signal, progress, report) {
 
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const packed = attempt === 0 && typeof DecompressionStream === 'function';
+      const packed = !url.pathname.endsWith('pose_landmarker_lite.task') && attempt === 0 && typeof DecompressionStream === 'function';
       const source = new URL(key);
       if (packed) source.pathname += '.gz';
-      const bytes=await download(source,signal,progress,attempt>0,packed,phase,name);
+      let bytes;
+      if(source.pathname.endsWith('pose_landmarker_lite.task')){
+        // Six static parts, one checksum and one cache entry for the original model.
+        const batch=new AbortController();
+        const abort=()=>batch.abort();
+        signal.addEventListener('abort',abort,{once:true});
+        try{
+          if(signal.aborted)abort();
+          const chunks=await Promise.all(Array.from({length:6},(_,i)=>{
+            const part=new URL(source);part.pathname+='.'+i;
+            return download(part,batch.signal,progress,attempt>0,false,phase,'上肢'+i);
+          }));
+          bytes=await new Blob(chunks).arrayBuffer();
+        }finally{abort();signal.removeEventListener('abort',abort);}
+      }else bytes=await download(source,signal,progress,attempt>0,packed,phase,name);
       phase('校验');
       if (!await verified(bytes, expected)) throw Error('Asset checksum mismatch');
       const blob=new Blob([bytes],{type:name==='WASM'?'application/wasm':'application/octet-stream'});
@@ -112,12 +127,20 @@ export async function prepareTracker(signal, progress, report=()=>{}) {
   // Blobs share immutable backing storage when sent to the recognition worker.
   return {files,model,wasm};
 }
-export async function createTracker({files, model, wasm}) {
+export async function preparePose({files,wasm},signal){
+  let cache;
+  try { cache=await caches.open('wenweb-stardust-verified'); } catch { /* Private mode. */ }
+  const model=await readAsset(new URL('pose_landmarker_lite.task',vendor),cache,signal,()=>{},()=>{});
+  return {files,wasm,model,pose:true};
+}
+export async function createTracker({files, model, wasm, pose=false}) {
   const binary = URL.createObjectURL(wasm);
   try {
-    return await HandLandmarker.createFromOptions({...files, wasmBinaryPath: binary}, {
-      baseOptions: {modelAssetBuffer: new Uint8Array(await model.arrayBuffer()), delegate: 'CPU'}, runningMode: 'VIDEO', numHands: 2,
-      minHandDetectionConfidence: .5, minHandPresenceConfidence: .5, minTrackingConfidence: .55,
+    const Task=pose?PoseLandmarker:HandLandmarker;
+    const options=pose?{numPoses:1,minPoseDetectionConfidence:.55,minPosePresenceConfidence:.55,minTrackingConfidence:.55}:
+      {numHands:2,minHandDetectionConfidence:.5,minHandPresenceConfidence:.5,minTrackingConfidence:.55};
+    return await Task.createFromOptions({...files, wasmBinaryPath: binary}, {
+      baseOptions: {modelAssetBuffer: new Uint8Array(await model.arrayBuffer()), delegate: 'CPU'}, runningMode: 'VIDEO', ...options,
     });
   } finally { URL.revokeObjectURL(binary); }
 }

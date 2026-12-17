@@ -1,5 +1,6 @@
 import {SCENES} from './geometry.js';
 import {createEngine} from './engine.js';
+import {createVisionLab} from './vision-lab.js';
 import {createInput} from './input.js';
 
 const el=id=>document.getElementById(id);
@@ -64,6 +65,7 @@ function trackRate(fps){
 const button=el('camera'),video=el('video');
 let session=null,recentAssets=null,releaseAssets=0;
 function forgetAssets(){clearTimeout(releaseAssets);recentAssets=null;}
+const vision=createVisionLab(video,input,cameraUI);
 function cameraUI(){
   const active=session?.recognizing, pending=!!session&&!active;
   button.querySelector('span').textContent=active?'关闭摄像头':pending?'取消开启':'开启摄像头';
@@ -71,10 +73,13 @@ function cameraUI(){
   el('mode').textContent=active?'手势识别':matchMedia('(pointer:coarse)').matches?'触屏模式':'指针模式';
   el('mode').parentElement.classList.toggle('active',!!active);
   el('hint').textContent=active?'张掌推开星尘，慢慢握拳让它们聚拢。':'划过星尘留下星轨，长按让星尘聚拢。';
-  el('preview').hidden=!(active&&el('showPreview').checked);
+  vision.sync(session);
 }
 el('showPreview').onchange=cameraUI;
-el('hidePreview').onclick=()=>{el('showPreview').checked=false;cameraUI();};
+el('hidePreview').onclick=()=>{
+  if(['camera','dev'].includes(vision.mode)){vision.collapse();return;}
+  el('showPreview').checked=false;cameraUI();
+};
 function stopCamera(){
   const old=session;session=null;
   if(old){
@@ -83,7 +88,7 @@ function stopCamera(){
   }
   video.pause();video.srcObject=null;input.clearHands();cameraUI();
 }
-function dispatchHands(s,landmarks,labels){
+function dispatchHands(s,data){
   if(s!==session)return;
   s.busy=false;
   clearTimeout(s.inferenceTimeout);
@@ -91,16 +96,18 @@ function dispatchHands(s,landmarks,labels){
   s.cost=s.cost*.75+duration*.25;
   if(!s.recognizing){
     s.recognizing=true;performance.clearMeasures('stardust:first-inference');performance.measure('stardust:first-inference',{start:s.sent});
-    cameraUI();message('手势识别已就绪，将手掌放进画面。');
+    cameraUI();
+    if(vision.mode)el('notice').hidden=true;
+    else message('手势识别已就绪，将手掌放进画面。');
   }
-  input.hands(landmarks,video.videoWidth/Math.max(1,video.videoHeight),labels);
+  vision.hands(data);
 }
 async function loadRecognition(s){
   if(window.Worker&&window.createImageBitmap&&window.OffscreenCanvas){
     try{
       await new Promise((resolve,reject)=>{
         s.rejectWorker=reject;
-        const w=s.worker=new Worker('./tracker-worker.js?v=3');
+        const w=s.worker=new Worker('./tracker-worker.js?v=4');
         s.loadTimeout=setTimeout(()=>reject(Error('Worker initialization stalled')),30000);
         w.onerror=()=>reject(Error('Worker unavailable'));
         w.onmessage=({data})=>{
@@ -113,7 +120,7 @@ async function loadRecognition(s){
       clearTimeout(s.loadTimeout);
       s.rejectWorker=null;
       s.worker.onmessage=({data})=>{
-        if(data.type==='hands')dispatchHands(s,data.landmarks,data.labels);
+        if(data.type==='result')dispatchHands(s,data);
         else if(data.type==='error')runtimeFailure(s);
       };
       s.worker.onerror=()=>runtimeFailure(s);
@@ -142,17 +149,18 @@ async function runtimeFailure(s){
   }catch{if(s===session){stopCamera();message('手势识别暂时不可用，仍可用鼠标或触屏操控。');}}
 }
 async function capture(s,time){
-  if(!s.ready||s.busy||video.readyState<2||video.currentTime===s.videoTime||time-s.lastTime<Math.max(s.worker?50:82,Math.min(220,s.cost*(s.worker?1.3:2.5)),s.renderInterval||0))return;
+  if(!s.ready||s.busy||video.readyState<2||video.currentTime===s.videoTime||time-s.lastTime<Math.max(s.worker?50:82,Math.min(220,s.cost*(s.worker?1.08:2.5)),s.renderInterval||0))return;
   s.busy=true;s.sent=performance.now();s.lastTime=time;s.videoTime=video.currentTime;
   try{
     if(s.worker){
+      s.inferenceTimeout=setTimeout(()=>runtimeFailure(s),8000);
       const frame=await createImageBitmap(video);
       if(s!==session||!s.worker){frame.close();return;}
-      s.worker.postMessage({frame,time},[frame]);
-      s.inferenceTimeout=setTimeout(()=>runtimeFailure(s),8000);
+      try{s.worker.postMessage({frame,time},[frame]);}catch(error){frame.close();throw error;}
     }else{
-      const result=s.tracker.detectForVideo(video,time);
-      dispatchHands(s,result.landmarks,result.handedness?.map(h=>h[0]?.categoryName));
+      const start=performance.now(),result=s.tracker.detectForVideo(video,time);
+      dispatchHands(s,{time,ms:performance.now()-start,landmarks:result.landmarks,
+        labels:result.handedness?.map(h=>h[0]?.categoryName),scores:result.handedness?.map(h=>h[0]?.score)});
     }
   }catch{if(s===session)runtimeFailure(s);}
 }
@@ -200,14 +208,17 @@ const glowControl=el('glow');
 let lastTime=0,windowStart=0,frames=0,animation=0;
 function animate(time){
   const elapsed=Math.max(0,(time-(lastTime||time))/1000),dt=Math.min(.095,elapsed);lastTime=time;
-  engine.draw(dt,input.tick(dt),count,glowControl.checked,elapsed);
+  const controls=input.tick(dt);
+  if(!vision.mode||vision.mode==='fusion')engine.draw(dt,controls,count,glowControl.checked,elapsed);
   if(session?.ready)capture(session,time);
+  vision.tick(time);
   if(!windowStart)windowStart=time;
   frames++;
   if(time-windowStart>=1100){
     const fps=Math.round(frames*1000/(time-windowStart));el('fps').textContent=String(fps);
-    if(session)session.renderInterval=fps<30?100:0;
-    trackRate(fps);frames=0;windowStart=time;
+    if(session)session.renderInterval=fps<30?100:fps<45?67:0;
+    if(!vision.mode||vision.mode==='fusion')trackRate(fps);
+    frames=0;windowStart=time;
   }
   animation=requestAnimationFrame(animate);
 }
@@ -223,7 +234,7 @@ addEventListener('pagehide',()=>{stopCamera();forgetAssets();});
 engine.canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();stopCamera();message('图形设备已暂停，正在等待浏览器恢复。',0);});
 engine.canvas.addEventListener('webglcontextrestored',()=>location.reload());
 document.addEventListener('keydown',e=>{
-  if(panel.open||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;
+  if(panel.open||e.target.matches('input,select')||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;
   if(/^[1-5]$/.test(e.key))select(Number(e.key)-1);
   else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();select((selected+(e.key==='ArrowRight'?1:4))%5);}
 });
