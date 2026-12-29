@@ -21,3 +21,46 @@ dialog{margin:auto max(var(--pad),calc((100vw - 1500px)/2)) auto auto;max-height
 .camera:active,.tool:active,.scene:active{transform:scale(.97)}
 @media(prefers-reduced-motion:reduce){.camera,.tool,.scene{transition:none}}
 @media(max-height:470px) and (orientation:landscape){.caption p{display:none}.notice{max-width:60vw}}
+.sigil {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 0 13px 0 10px;
+  margin-right: 8px;
+  white-space: nowrap;
+  text-decoration: none;
+  color: #ffde9e;
+  background: linear-gradient(105deg, #463141dd, #211b2beb);
+  border: 1px solid #ecc38199;
+  border-radius: 8px;
+  box-shadow: inset 0 0 14px #ffc4770a, 0 0 19px #ffc47710;
+}
+.sigil .seal { width: 27px; height: 27px; stroke-width: 1.25; filter: drop-shadow(0 0 6px #ffb05266) }
+.sigil span { font: 18px/1 Georgia, serif; letter-spacing: .015em }
+.sigil strong { font-size: 13px; font-weight: 600 }
+.sigil .arrow { width: 17px }
+.sigil:is(:hover,:focus-visible) { background: #493343; border-color: #ffde9e; color: #ffebc2 }
+@media (prefers-reduced-motion: no-preference) {
+  .sigil svg { transition: transform .38s ease }
+  .sigil:is(:hover,:focus-visible) .seal { transform: rotate(90deg) }
+  .sigil:is(:hover,:focus-visible) .arrow { transform: translateX(3px) }
+}
+@media(max-width: 990px) {
+  .sigil { position: absolute; top: calc(100% + 10px); right: 0; margin: 0; min-height: 36px; gap: 7px; z-index: 1 }
+  .sigil .seal { width: 22px; height: 22px }
+  .sigil span { font-size: 16px }
+  .sigil strong { font-size: 12px }
+  .back { min-height: 32px }
+}
+@media(max-width:650px) {
+  .preview, .notice { top: 130px }
+}
+@media(max-width: 410px) {
+  .sigil span { display: none }
+  .sigil { padding: 0 8px; gap: 5px }
+}
+@media(max-width: 350px) {
+  .camera svg, .mark { display: none }
+  .back { gap: 3px; font-size: 11px }
+}
