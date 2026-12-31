@@ -7,26 +7,46 @@
   <link rel="stylesheet" href="./style.css?v=sigil1">
 <style>
 body:has(#intro){overflow:hidden}
-#intro{position:fixed;inset:0;z-index:10000;overflow:auto;background:#fafaf7;color:#202624;color-scheme:light;padding:0 6vw;--accent:#006d62}
-#intro *:focus-visible{outline:2px solid var(--accent)}
-#intro .bar{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ced6d1;font-size:14px;letter-spacing:.08em;padding:12px 0}
-#intro button{min-height:44px;padding:0 6px}
+#intro{position:fixed;inset:0;z-index:10000;background:#fafaf7;color:#182821;color-scheme:light;--green:#006958;display:flex;flex-direction:column;font-variant-numeric:tabular-nums}
+#intro :focus-visible{outline:2px solid var(--green);outline-offset:2px}
+#intro button{min-height:44px;padding:0 5px;font-size:15px}
 #intro button:hover{text-decoration:underline}
-#intro article{max-width:1000px;margin:clamp(32px,8vh,112px) auto;display:grid;grid-template-columns:1fr 1.5fr;align-items:center;gap:6vw}
-#intro figure{margin:0;text-align:center}
-#intro svg{width:100%;height:auto;max-width:330px;stroke:#889991;stroke-width:2}
-#intro figcaption{font-size:13px;margin-top:16px;color:var(--accent)}
-#intro h1{font-size:clamp(26px,3.3vw,48px);letter-spacing:-.04em;margin:0 0 28px}
-#intro h2{font-size:18px;color:var(--accent);margin:20px 0 5px}
-#intro p{font-size:16px;line-height:1.8;margin:0}
-#intro #begin{background:var(--accent);color:white;padding:0 26px;margin-top:28px}
-@media(max-width:720px){
-#intro article{display:block;margin:20px auto 36px}
-#intro svg{height:155px}
-#intro figcaption{margin:4px 0 20px}
-#intro h1{margin-bottom:16px}
-#intro .bar{padding:4px 0}
+#intro .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#intro .edge{margin:0 5vw;padding:10px 0;border-bottom:1px solid #cbd4cd;font-size:14px}
+#intro #navGuide{border-top:1px solid #cbd4cd;border-bottom:0;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+#intro #nextGuide{background:var(--green);color:white;padding:0 22px}
+#intro #lesson{overflow:auto;flex:1;display:flex;overscroll-behavior:contain}
+#intro article{margin:auto;width:min(1080px,90%);padding:32px 0;display:grid;grid-template-columns:1.15fr 1fr;align-items:center;gap:7vw}
+#intro h1{font-size:clamp(27px,3vw,42px);line-height:1.3;letter-spacing:-.035em;margin:12px 0 24px}
+#intro p{font-size:16px;line-height:1.85;margin:14px 0}
+#intro b,#intro small,#intro output{color:var(--green)}
+#intro small{font-size:14px;letter-spacing:.08em}
+#intro figure{margin:0}
+#intro svg{display:block;width:100%;height:auto;max-height:320px;stroke:#80978c;stroke-width:2;margin:auto}
+#intro svg text{font:15px system-ui;fill:var(--green);stroke:none}
+#intro figcaption{font-size:14px;line-height:1.7;color:#466156;margin-top:14px;text-align:center}
+#intro label{display:flex;align-items:center;gap:12px;margin:10px 0;font-size:15px}
+#intro input{min-width:0;flex:1;height:30px;accent-color:var(--green)}
+#intro output{display:block;text-align:center;font-size:20px;font-weight:600;margin:16px 0}
+#intro .choices{display:flex;justify-content:space-evenly;gap:5px}
+#intro .choices button{border-bottom:2px solid #ccd5cf}
+#intro .choices [aria-pressed=true]{border-color:var(--green);color:var(--green);font-weight:bold}
+#intro .meter{height:3px;background:#d8ded8;width:min(20vw,180px)}
+#intro #progress{height:100%;background:var(--green)}
+@media(max-width:780px){
+#intro article{display:block;padding:18px 0 30px;max-width:560px}
+#intro .edge{padding:4px 0}
+#intro h1{margin:8px 0 12px}
+#intro p{font-size:15px;line-height:1.7;margin:10px 0}
+#intro figure{margin:20px 0 0}
+#intro svg{max-height:218px}
+#intro #nextGuide{padding:0 14px}
 }
+#intro [hidden]{display:none}
+#intro #frames .row{padding:10px 4px;border-bottom:1px solid #d4dcd6}
+#intro #frames span{width:33%;text-align:center}
+#intro #frames span:last-child{color:var(--green);font-weight:bold}
+@media(max-width:400px){#intro .meter{display:none}}
 </style>
 </head>
 <body>
@@ -43,11 +63,15 @@ body:has(#intro){overflow:hidden}
     <symbol id="layersIcon" viewBox="0 0 24 24"><path d="m3 8 9-5 9 5-9 5-9-5Zm0 5 9 5 9-5m-18 5 9 5 9-5"/></symbol>
     <symbol id="starsIcon" viewBox="0 0 24 24"><path d="m10.5 4 1.7 5.8L18 11.5l-5.8 1.7-1.7 5.8-1.7-5.8L3 11.5l5.8-1.7L10.5 4Zm8.5-2 .8 2.2L22 5l-2.2.8L19 8l-.8-2.2L16 5l2.2-.8L19 2Z"/></symbol>
   </defs></svg>
-  <section id="intro" aria-labelledby="introTitle">
-    <div class="bar"><span>第三次作业　/　手势识别</span><button id="skip">跳过 ↗</button></div>
+  <section id="intro" aria-label="手势识别原理">
+  <div class="row edge"><strong>手势识别　/　原理演示</strong><button id="skip">跳过介绍 ↗</button></div>
+  <div id="lesson" tabindex="0">
     <article>
-      <figure>
-        <svg viewBox="0 0 268 306" role="img" aria-label="手部的 21 个关键点，绿色标出腕点 0、食指关节 6 和指尖 8">
+      <div><small>01　图像与坐标</small><h1>电脑怎样看懂一只手？</h1>
+      <p>摄像头连续拍下一帧帧画面。手部检测模型先找到手掌所在的区域，再从这块区域估计手腕、指关节和指尖的位置。每只手用 <b>21 个关键点</b>表示。</p>
+      <p>每个点都有固定编号。腕点是 0，接着从拇指到小指，每根手指各占 4 个点。沿着食指从指根走到指尖，编号依次是 5、6、7、8。</p>
+      <p>程序把画面左上角当作原点。假设画面是 640 × 480，指尖坐标为（0.75，0.50），就表示它在距左边 480 像素、距上边 240 像素的位置。</p></div>
+      <figure><svg viewBox="0 0 268 306" role="img" aria-label="手部的 21 个关键点，绿色标出腕点 0、食指关节 6 和指尖 8">
           <path d="M133 287L88 255 57 220 34 183 15 154 M57 220L92 159 84 106 79 65 75 27 M92 159L138 147 179 154 215 174 133 287 M138 147V8 M179 154L186 103 191 65 196 32 M215 174L230 137 241 110 249 84"/>
           <path stroke="var(--accent)" stroke-dasharray="4 4" d="M133 287L84 106 75 27"/>
           <circle cx="133" cy="287" r="6" fill="var(--accent)" stroke="var(--accent)"/>
@@ -72,21 +96,51 @@ body:has(#intro){overflow:hidden}
           <circle cx="241" cy="110" r="4" fill="#fafaf7" stroke="#526860"/>
           <circle cx="249" cy="84" r="4" fill="#fafaf7" stroke="#526860"/>
           <g stroke="none" fill="var(--accent)" font-size="15"><text x="143" y="294">0</text><text x="63" y="111">6</text><text x="54" y="31">8</text></g>
-        </svg>
-        <figcaption>0 腕点　　6 食指关节　　8 食指尖</figcaption>
-      </figure>
-      <div>
-        <h1 id="introTitle">电脑怎么认出手势？</h1>
-        <h2>01　找到手上的 21 个点</h2>
-        <p>开启摄像头后，MediaPipe 在本机分析画面，标出每只手的手腕、指关节和指尖，给出它们的坐标。</p>
-        <h2>02　判断手指有没有伸直</h2>
-        <p>试着弯一下食指。指尖到手腕的距离（8 到 0）会缩短，关节到手腕的距离（6 到 0）变化较小。程序用前者除以后者，把比值换算成 0 到 1 的伸展分数。</p>
-        <h2>03　把四根手指的分数组合起来</h2>
-        <p>食指得分超过 0.73，中指、无名指和小指都低于 0.46，就判为单指指向。其他情况看这四指的平均分，分数高表示张掌，低表示握拳。新判断持续至少 45 毫秒才切换，减少误判。</p>
-        <button id="begin">进入实验　→</button>
-      </div>
+        </svg><figcaption>对照图示弯曲自己的食指，指尖（8）就会靠近手腕（0）。<br>接下来用这三个点计算伸展程度。</figcaption></figure>
     </article>
-  </section>
+    <article hidden>
+      <div><small>02　距离与比例</small><h1>食指到底弯了多少？</h1>
+      <p>手靠近镜头时，画面里的手指会变长。为减少远近的影响，程序用<b>腕点到指尖的距离，除以腕点到中间关节的距离</b>。计算前先按画面宽高修正坐标，让横向和纵向使用同一尺度。</p>
+      <p>例如，两段距离分别是 140 和 100 像素，比值就是 1.40。手移远后，两段距离变成 70 和 50 像素，比值仍是 1.40。</p>
+      <p>程序把比值换成 0 到 1 的分数。比值不超过 0.89 时记 0，达到 1.46 时记 1，中间按比例换算。手指朝向镜头时，画面中的距离会缩短，所以伸直的手指也可能被误判。</p></div>
+      <figure><svg viewBox="0 0 350 166" aria-label="两段距离的对比">
+        <text x="12" y="24">腕点 → 指尖</text><path id="reach" stroke="var(--green)" stroke-width="9" d="M16 49h252"/>
+        <text x="12" y="106">腕点 → 中间关节</text><path stroke-width="9" d="M16 131h180"/><text x="210" y="136">100 px</text></svg>
+        <label>指尖距离<input type="range" min="70" max="170" value="140" id="distance"><span id="pixels"></span></label>
+        <output id="score"></output><figcaption id="formula"></figcaption></figure>
+    </article>
+    <article hidden>
+      <div><small>03　手势分类</small><h1>一根手指能改变结果吗？</h1>
+      <p>程序分别计算食指、中指、无名指和小指的伸展分数。拇指也有关键点，但这套分类规则只用其余四指。</p>
+      <p><b>先检查单指指向。</b>食指高于 0.73，另外三指各自低于 0.46，就判为指向。即使四指平均分很低，这条规则也优先。</p>
+      <p><b>再看四指平均分。</b>从中性状态开始，高于 0.59 判为张掌，低于 0.39 判为握拳，中间区域保持中性。</p></div>
+      <figure><div class="choices" id="examples"><button>指向</button><button>张掌</button><button>握拳</button></div>
+      <label>食指<input type="range" min="0" max="100"><span></span></label>
+<label>中指<input type="range" min="0" max="100"><span></span></label>
+<label>无名指<input type="range" min="0" max="100"><span></span></label>
+<label>小指<input type="range" min="0" max="100"><span></span></label>
+      <output id="kind"></output><figcaption>把食指从 0.90 调到 0.73，看看优先规则何时失效。</figcaption></figure>
+    </article>
+    <article hidden>
+      <div><small>04　连续帧与防抖</small><h1>为什么偶尔抖一下没关系？</h1>
+      <p>假设刚刚识别出张掌，下一帧平均分从 0.62 降到 0.56。如果每一帧都用 0.59 作分界，结果就会在张掌和中性之间来回跳。</p>
+      <p>程序给进入和退出设置了<b>不同的门槛</b>。进入张掌要高于 0.59，已经张掌时只需高于 0.51。握拳也一样，进入要低于 0.39，保持只需低于 0.46。单指指向仍优先。</p>
+      <p>即使跨过门槛，新判断也要连续保持至少 <b>45 毫秒</b>才会生效。中途变成其他判断，计时就重新开始。</p></div>
+      <figure><div class="choices" id="timing"><button>短暂误判</button><button>持续握拳</button></div>
+      <div id="frames"></div><output id="stable"></output><figcaption>假设原来是张掌，每隔 20 毫秒检测一次。<br>左列是检测时刻，中列是候选手势，右列是实际输出。</figcaption></figure>
+    </article>
+    <article hidden>
+      <div><small>05　位置与运动</small><h1>双手拉开了多远？</h1>
+      <p>识别出手势后，还要决定跟踪哪个位置。单指指向时跟踪食指尖，其他时候用腕点和食指、中指、小指的指根（0、5、9、17）取平均，估算掌心。</p>
+      <p>检测到两只手时，程序先记住两掌的初始间距。假设起初相距 200 像素，后来变为 300 像素，间距就变成原来的 <b>1.5 倍</b>。</p>
+      <p>为了减小抖动，程序让用于计算的间距逐步接近测量值，再用间距比乘以起始倍率。最终倍率限制在 0.52 到 1.85 之间。</p></div>
+      <figure><svg viewBox="0 0 460 155" aria-label="两掌中心的距离"><path d="M130 22V135 M330 22V135" stroke-dasharray="4 6"/><path id="spanLine" stroke="var(--green)"/><g id="centres" fill="var(--green)" stroke="none"><circle r="10" cy="80"/><circle r="10" cy="80"/></g><text x="230" y="40" text-anchor="middle">初始 200 px</text></svg>
+      <label>掌心间距<input id="spanGuide" type="range" min="80" max="420" value="300"><span id="gapValue"></span></label>
+      <output id="zoomGuide"></output><figcaption>起始倍率为 1，演示间距稳定后的结果。<br>将间距拉到 400 像素，观察倍率上限。</figcaption></figure>
+    </article>
+  </div>
+  <div class="row edge" id="navGuide"><button id="prevGuide">← 上一页</button><div class="row"><span id="pageNo" aria-live="polite"></span><div class="meter"><div id="progress"></div></div></div><button id="nextGuide">下一页 →</button></div>
+</section>
   <main id="lab" inert>
     <div class="sky" aria-hidden="true"></div>
     <canvas id="field" aria-label="可用鼠标、触屏或摄像头手势操控的实时星尘"></canvas>
@@ -142,23 +196,90 @@ body:has(#intro){overflow:hidden}
       <label class="setting">星尘辉光<input type="checkbox" id="glow" checked></label>
       <label class="setting">摄像头预览<input type="checkbox" id="showPreview"></label>
       <button class="reset" id="reset">恢复初始视野</button>
-      <p class="fine">交互参考 <a href="https://github.com/Wlarskog/gesture-particles" target="_blank" rel="noopener">Gesture Particles</a> · <a href="./LICENSE-gesture-particles.txt" target="_blank" rel="noopener">MIT</a>。手部识别使用 <a href="https://github.com/google-ai-edge/mediapipe" target="_blank" rel="noopener">MediaPipe</a> · <a href="./vendor/LICENSE" target="_blank" rel="noopener">Apache 2.0</a>。</p>
+      <p class="fine">交互参考 <a href="https://github.com/Wlarskog/gesture-particles" target="_blank" rel="noopener">Gesture Particles</a> · <a href="./LICENSE-gesture-particles.txt" target="_blank" rel="noopener">MIT</a>。手部识别使用 <a href="https://github.com/google-ai-edge/mediapipe" target="_blank" rel="noopener">开源手部识别模型</a> · <a href="./vendor/LICENSE" target="_blank" rel="noopener">Apache 2.0</a>。</p>
     </section>
   </dialog>
   <script>
+(()=>{
+  const $=id=>document.getElementById(id);
+  const pages=[...$('lesson').querySelectorAll('article')];
+  let page=0;
+  function show(n){
+    page=n;
+    pages.forEach((p,i)=>p.hidden=i!==n);
+    $('lesson').scrollTop=0;
+    $('pageNo').textContent=(n+1)+' / '+pages.length;
+    $('progress').style.width=(n+1)/pages.length*100+'%';
+    $('prevGuide').disabled=!n;
+    $('prevGuide').style.visibility=n?'visible':'hidden';
+    $('nextGuide').textContent=n===pages.length-1?'进入实验 →':'下一页 →';
+  }
   function enterLab(){
-    document.removeEventListener('keydown', skipIntro);
-    document.getElementById('intro').remove();
-    document.getElementById('lab').removeAttribute('inert');
+    document.removeEventListener('keydown',keys);
+    $('intro').remove();
+    $('lab').removeAttribute('inert');
     const app=document.createElement('script');
-    app.type='module';
-    app.src='./app.js?v=3';
+    app.type='module';app.src='./app.js?v=3';
     document.body.append(app);
   }
-  function skipIntro(event){if(event.key==='Escape')enterLab();}
-  document.addEventListener('keydown',skipIntro);
-  document.getElementById('skip').onclick=enterLab;
-  document.getElementById('begin').onclick=enterLab;
+  function keys(e){
+    if(e.key==='Escape')return enterLab();
+    if(e.target.tagName==='INPUT'||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(e.key==='ArrowLeft'&&page)show(page-1);
+    if(e.key==='ArrowRight'&&page<pages.length-1)show(page+1);
+  }
+  $('skip').onclick=enterLab;
+  $('prevGuide').onclick=()=>show(Math.max(0,page-1));
+  $('nextGuide').onclick=()=>page===pages.length-1?enterLab():show(page+1);
+  document.addEventListener('keydown',keys);
+  show(0);
+  function distance(){
+    const d=+$('distance').value,r=d/100;
+    $('pixels').textContent=d+' px';
+    $('reach').setAttribute('d','M16 49h'+d*1.8);
+    $('score').textContent='伸展分数　'+Math.max(0,Math.min(1,(r-.89)/.57)).toFixed(2);
+    $('formula').textContent=d+' ÷ 100 = '+r.toFixed(2)+'。'+(d<=89?'比值偏小，记为 0。':d>=146?'达到上限，记为 1。':'分数 =（'+r.toFixed(2)+' − 0.89）÷ 0.57');
+  }
+  $('distance').oninput=distance;distance();
+  const sliders=[...pages[2].querySelectorAll('input')];
+  const presets=[[90,20,16,14],[95,90,84,83],[19,20,16,14]];
+  function classify(){
+    const a=sliders.map(s=>{s.nextElementSibling.textContent=(s.value/100).toFixed(2);return +s.value});
+    const total=a.reduce((x,y)=>x+y,0);
+    const kind=a[0]>73&&a.slice(1).every(x=>x<46)?'单指指向':total>236?'张掌':total<156?'握拳':'中性';
+    $('kind').textContent='平均分 '+Number((total/400).toFixed(4))+'　'+kind;
+    [...$('examples').children].forEach((b,i)=>b.setAttribute('aria-pressed',a.every((v,j)=>v===presets[i][j])));
+  }
+  sliders.forEach(s=>s.oninput=classify);
+  [...$('examples').children].forEach((b,i)=>b.onclick=()=>{sliders.forEach((s,j)=>s.value=presets[i][j]);classify()});
+  $('examples').children[0].click();
+  function timing(long){
+    let candidate='张掌',stable=candidate,since=0;
+    $('frames').replaceChildren();
+    for(const t of [0,20,40,60,80]){
+      const raw=long||t<40?'握拳':'张掌';
+      if(candidate!==raw){candidate=raw;since=t}
+      if(t-since>=45)stable=raw;
+      const row=document.createElement('div');
+      row.className='row';
+      for(const value of [t+' ms',raw,stable]){
+        const cell=document.createElement('span');cell.textContent=value;row.append(cell);
+      }
+      $('frames').append(row);
+    }
+    $('stable').textContent=long?'60 毫秒时切换为握拳':'输出始终是张掌';
+    [...$('timing').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===long));
+  }
+  [...$('timing').children].forEach((b,i)=>b.onclick=()=>timing(i));timing(0);
+  function zoom(){
+    const gap=+$('spanGuide').value;
+    $('gapValue').textContent=gap+' px';
+    $('spanLine').setAttribute('d','M'+(230-gap/2)+' 80h'+gap);
+    [...$('centres').children].forEach((c,i)=>c.setAttribute('cx',230+(i-.5)*gap));
+    $('zoomGuide').textContent='间距比 '+(gap/200).toFixed(2)+'　倍率 '+Math.min(1.85,Math.max(.52,gap/200)).toFixed(2);
+  }
+  $('spanGuide').oninput=zoom;zoom();
+})();
   </script>
 <script>
 if ('serviceWorker' in navigator && isSecureContext) {
