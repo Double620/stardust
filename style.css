@@ -64,3 +64,22 @@ dialog{margin:auto max(var(--pad),calc((100vw - 1500px)/2)) auto auto;max-height
   .camera svg, .mark { display: none }
   .back { gap: 3px; font-size: 11px }
 }
+.gesture-link {
+  display:inline-flex;align-items:center;gap:7px;white-space:nowrap;
+  text-decoration:none;font-size:14px;color:#e7dafa;padding:8px 12px 8px 0;
+}
+.gesture-link:hover {color:white;text-decoration:underline;text-underline-offset:5px}
+@media (max-width:1150px) and (min-width:991px){.sigil span{display:none}}
+@media (max-width:990px) and (min-width:651px){.gesture-link{font-size:13px;padding-right:4px}.brand span{display:none}}
+@media (max-width:650px){
+  .gesture-link{position:absolute;right:222px;top:calc(100% + 10px);font-size:13px;height:36px;padding:0 6px}
+  .back{font-size:0;gap:0}
+  .back span{display:none}
+  .back:after{content:"学习手记";font-size:12px;margin-left:4px}
+}
+@media (max-width:475px){
+  .sigil span{display:none}
+  .gesture-link{right:128px}
+}
+@media (max-width:410px){.gesture-link{right:121px;gap:4px}.gesture-link svg{width:16px}}
+@media (max-width:340px){.back:after{content:"手记"}}
